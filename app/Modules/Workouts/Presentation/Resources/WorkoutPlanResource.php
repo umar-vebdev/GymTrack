@@ -26,6 +26,8 @@ final class WorkoutPlanResource
             'level' => $plan->level()->value,
             'is_published' => $plan->isPublished(),
             'is_active' => $plan->isActive(),
+            'schedule_days' => $plan->scheduleDays(),
+            'is_primary' => $plan->isPrimary(),
             'items' => array_map(
                 static function (WorkoutPlanItem $item) use ($view): array {
                     $exercise = $view->exercisesById[$item->exerciseId()] ?? null;

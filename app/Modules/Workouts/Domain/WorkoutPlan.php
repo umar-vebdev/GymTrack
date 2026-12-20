@@ -23,8 +23,12 @@ final class WorkoutPlan
     /** @var list<WorkoutPlanItem> */
     private array $items;
 
+    /** @var list<string> */
+    private array $scheduleDays;
+
     /**
      * @param  list<WorkoutPlanItem>  $items
+     * @param  list<string>  $scheduleDays
      */
     public function __construct(
         private readonly int $id,
@@ -37,6 +41,8 @@ final class WorkoutPlan
         private bool $isPublished,
         private bool $isActive,
         array $items = [],
+        array $scheduleDays = [],
+        private bool $isPrimary = false,
     ) {
         if ($userId !== null && $userId <= 0) {
             throw InvalidWorkoutPlan::invalidOwner();
@@ -51,6 +57,24 @@ final class WorkoutPlan
         $this->title = self::cleanTitle($title);
         $this->description = self::cleanDescription($description);
         $this->items = self::sortItems($items);
+        $this->scheduleDays = self::cleanScheduleDays($scheduleDays);
+    }
+
+    /**
+     * @param  list<string>  $days
+     * @return list<string>
+     */
+    public static function cleanScheduleDays(array $days): array
+    {
+        $clean = [];
+        foreach ($days as $day) {
+            $trimmed = trim($day);
+            if ($trimmed !== '' && !in_array($trimmed, $clean, true)) {
+                $clean[] = mb_substr($trimmed, 0, 16);
+            }
+        }
+
+        return array_slice($clean, 0, 7);
     }
 
     public static function cleanTitle(string $title): string
@@ -83,13 +107,31 @@ final class WorkoutPlan
 
     /**
      * @param  list<WorkoutPlanItem>  $items
+     * @param  list<string>|null  $scheduleDays
      */
-    public function update(string $title, ?string $description, PlanLevel $level, array $items): void
-    {
+    public function update(
+        string $title,
+        ?string $description,
+        PlanLevel $level,
+        array $items,
+        ?array $scheduleDays = null,
+        ?bool $isPrimary = null,
+    ): void {
         $this->title = self::cleanTitle($title);
         $this->description = self::cleanDescription($description);
         $this->level = $level;
         $this->items = self::sortItems($items);
+        if ($scheduleDays !== null) {
+            $this->scheduleDays = self::cleanScheduleDays($scheduleDays);
+        }
+        if ($isPrimary !== null) {
+            $this->isPrimary = $isPrimary;
+        }
+    }
+
+    public function setPrimary(bool $isPrimary): void
+    {
+        $this->isPrimary = $isPrimary;
     }
 
     public function publish(): void
@@ -182,6 +224,19 @@ final class WorkoutPlan
     public function items(): array
     {
         return $this->items;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function scheduleDays(): array
+    {
+        return $this->scheduleDays;
+    }
+
+    public function isPrimary(): bool
+    {
+        return $this->isPrimary;
     }
 
     /**

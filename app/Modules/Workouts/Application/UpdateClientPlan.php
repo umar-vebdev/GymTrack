@@ -26,7 +26,14 @@ final class UpdateClientPlan
         }
 
         $items = $this->assembler->resolveClientItems($command->userId, $command->items);
-        $plan->update($command->title, $command->description, $command->level, $items);
+        $plan->update(
+            title: $command->title,
+            description: $command->description,
+            level: $command->level,
+            items: $items,
+            scheduleDays: $command->scheduleDays,
+            isPrimary: $command->isPrimary,
+        );
 
         $saved = $this->plans->save($plan);
 

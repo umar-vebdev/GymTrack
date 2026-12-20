@@ -23,6 +23,8 @@ final class EloquentWorkoutPlanRepository implements WorkoutPlanRepositoryInterf
         PlanLevel $level,
         bool $isPublished,
         array $items,
+        array $scheduleDays = [],
+        bool $isPrimary = false,
     ): WorkoutPlan {
         // Проверяем все доменные инварианты до записи в БД.
         $validated = new WorkoutPlan(
@@ -36,10 +38,18 @@ final class EloquentWorkoutPlanRepository implements WorkoutPlanRepositoryInterf
             isPublished: $isPublished,
             isActive: true,
             items: $items,
+            scheduleDays: $scheduleDays,
+            isPrimary: $isPrimary,
         );
 
         /** @var WorkoutPlan */
         return DB::transaction(function () use ($validated): WorkoutPlan {
+            if ($validated->userId() !== null && $validated->isPrimary()) {
+                WorkoutPlanModel::query()
+                    ->where('user_id', $validated->userId())
+                    ->update(['is_primary' => false]);
+            }
+
             $model = WorkoutPlanModel::query()->create([
                 'user_id' => $validated->userId(),
                 'source_plan_id' => $validated->sourcePlanId(),
@@ -48,12 +58,40 @@ final class EloquentWorkoutPlanRepository implements WorkoutPlanRepositoryInterf
                 'level' => $validated->level()->value,
                 'is_published' => $validated->isPublished(),
                 'is_active' => $validated->isActive(),
+                'schedule_days' => $validated->scheduleDays(),
+                'is_primary' => $validated->isPrimary(),
             ]);
 
             $this->syncItems($model->id, $validated->items());
             $model->refresh()->load('items');
 
             return $this->toDomain($model);
+        });
+    }
+
+    public function setPrimaryForClient(int $userId, int $planId): ?WorkoutPlan
+    {
+        /** @var WorkoutPlan|null */
+        return DB::transaction(function () use ($userId, $planId): ?WorkoutPlan {
+            $target = WorkoutPlanModel::query()
+                ->where('user_id', $userId)
+                ->where('is_active', true)
+                ->whereKey($planId)
+                ->first();
+
+            if ($target === null) {
+                return null;
+            }
+
+            WorkoutPlanModel::query()
+                ->where('user_id', $userId)
+                ->update(['is_primary' => false]);
+
+            $target->is_primary = true;
+            $target->save();
+            $target->load('items');
+
+            return $this->toDomain($target);
         });
     }
 
@@ -69,12 +107,21 @@ final class EloquentWorkoutPlanRepository implements WorkoutPlanRepositoryInterf
                 $query->where('user_id', $plan->userId());
             }
 
+            if ($plan->userId() !== null && $plan->isPrimary()) {
+                WorkoutPlanModel::query()
+                    ->where('user_id', $plan->userId())
+                    ->where('id', '!=', $plan->id())
+                    ->update(['is_primary' => false]);
+            }
+
             $query->update([
                 'title' => $plan->title(),
                 'description' => $plan->description(),
                 'level' => $plan->level()->value,
                 'is_published' => $plan->isPublished(),
                 'is_active' => $plan->isActive(),
+                'schedule_days' => $plan->scheduleDays(),
+                'is_primary' => $plan->isPrimary(),
             ]);
 
             $this->syncItems($plan->id(), $plan->items());
@@ -176,6 +223,7 @@ final class EloquentWorkoutPlanRepository implements WorkoutPlanRepositoryInterf
                 ->with('items')
                 ->where('user_id', $userId)
                 ->where('is_active', true)
+                ->orderByDesc('is_primary')
                 ->orderByDesc('id')
                 ->get()
                 ->map(fn (WorkoutPlanModel $model): WorkoutPlan => $this->toDomain($model))
@@ -239,6 +287,9 @@ final class EloquentWorkoutPlanRepository implements WorkoutPlanRepositoryInterf
             ->values()
             ->all();
 
+        /** @var list<string> $days */
+        $days = is_array($model->schedule_days) ? array_values(array_map('strval', $model->schedule_days)) : [];
+
         return new WorkoutPlan(
             id: $model->id,
             publicId: $model->public_id,
@@ -250,6 +301,8 @@ final class EloquentWorkoutPlanRepository implements WorkoutPlanRepositoryInterf
             isPublished: $model->is_published,
             isActive: $model->is_active,
             items: $items,
+            scheduleDays: $days,
+            isPrimary: (bool) $model->is_primary,
         );
     }
 }

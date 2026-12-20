@@ -10,6 +10,7 @@ final readonly class UpdateClientPlanCommand
 {
     /**
      * @param  list<PlanItemInput>  $items
+     * @param  list<string>|null  $scheduleDays
      */
     public function __construct(
         public int $userId,
@@ -18,5 +19,7 @@ final readonly class UpdateClientPlanCommand
         public ?string $description,
         public PlanLevel $level,
         public array $items,
+        public ?array $scheduleDays = null,
+        public ?bool $isPrimary = null,
     ) {}
 }

@@ -47,6 +47,9 @@ final class WorkoutPlanRequestData
                 'min:0',
                 'max:'.WorkoutPlanItem::REST_SECONDS_MAX,
             ],
+            'schedule_days' => ['sometimes', 'array', 'max:7'],
+            'schedule_days.*' => ['required', 'string', 'max:16'],
+            'is_primary' => ['sometimes', 'boolean'],
         ];
 
         if ($allowIsPublished) {

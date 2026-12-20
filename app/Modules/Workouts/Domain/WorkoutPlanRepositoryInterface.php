@@ -8,6 +8,7 @@ interface WorkoutPlanRepositoryInterface
 {
     /**
      * @param  list<WorkoutPlanItem>  $items
+     * @param  list<string>  $scheduleDays
      */
     public function create(
         ?int $userId,
@@ -17,7 +18,11 @@ interface WorkoutPlanRepositoryInterface
         PlanLevel $level,
         bool $isPublished,
         array $items,
+        array $scheduleDays = [],
+        bool $isPrimary = false,
     ): WorkoutPlan;
+
+    public function setPrimaryForClient(int $userId, int $planId): ?WorkoutPlan;
 
     public function save(WorkoutPlan $plan): WorkoutPlan;
 

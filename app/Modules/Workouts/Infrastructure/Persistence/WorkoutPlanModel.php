@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $level
  * @property bool $is_published
  * @property bool $is_active
+ * @property list<string>|null $schedule_days
+ * @property bool $is_primary
  * @property-read Collection<int, WorkoutPlanItemModel> $items
  */
 final class WorkoutPlanModel extends Model
@@ -35,6 +37,8 @@ final class WorkoutPlanModel extends Model
         'level',
         'is_published',
         'is_active',
+        'schedule_days',
+        'is_primary',
     ];
 
     protected $casts = [
@@ -42,6 +46,8 @@ final class WorkoutPlanModel extends Model
         'source_plan_id' => 'integer',
         'is_published' => 'boolean',
         'is_active' => 'boolean',
+        'schedule_days' => 'array',
+        'is_primary' => 'boolean',
     ];
 
     /** @return list<string> */

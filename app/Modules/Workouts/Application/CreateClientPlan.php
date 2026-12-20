@@ -28,6 +28,8 @@ final class CreateClientPlan
             level: $command->level,
             isPublished: false,
             items: $items,
+            scheduleDays: $command->scheduleDays,
+            isPrimary: $command->isPrimary,
         );
 
         return $this->assembler->buildView($plan);

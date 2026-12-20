@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use App\Modules\Workouts\Presentation\ClientExerciseProgressController;
 use App\Modules\Workouts\Presentation\ClientExercisesController;
+use App\Modules\Workouts\Presentation\ClientWorkoutCalendarController;
 use App\Modules\Workouts\Presentation\ClientWorkoutLibraryController;
 use App\Modules\Workouts\Presentation\ClientWorkoutPlansController;
+use App\Modules\Workouts\Presentation\ClientWorkoutQuickLogController;
 use App\Modules\Workouts\Presentation\ClientWorkoutSessionsController;
 use App\Modules\Workouts\Presentation\PlatformExercisesController;
 use App\Modules\Workouts\Presentation\PlatformWorkoutPlansController;
@@ -41,9 +43,13 @@ Route::prefix('api/v1/client/workouts')
         Route::get('/plans/{plan}', [ClientWorkoutPlansController::class, 'show'])->whereNumber('plan');
         Route::patch('/plans/{plan}', [ClientWorkoutPlansController::class, 'update'])->whereNumber('plan');
         Route::delete('/plans/{plan}', [ClientWorkoutPlansController::class, 'destroy'])->whereNumber('plan');
+        Route::post('/plans/{plan}/activate', [ClientWorkoutPlansController::class, 'activate'])->whereNumber('plan');
+
+        Route::get('/calendar', ClientWorkoutCalendarController::class);
 
         Route::get('/sessions', [ClientWorkoutSessionsController::class, 'index']);
         Route::post('/sessions', [ClientWorkoutSessionsController::class, 'store']);
+        Route::post('/sessions/quick-log', ClientWorkoutQuickLogController::class);
         Route::get('/sessions/{session}', [ClientWorkoutSessionsController::class, 'show'])->whereNumber('session');
         Route::post('/sessions/{session}/sets', [ClientWorkoutSessionsController::class, 'logSet'])->whereNumber('session');
         Route::post('/sessions/{session}/complete', [ClientWorkoutSessionsController::class, 'complete'])->whereNumber('session');

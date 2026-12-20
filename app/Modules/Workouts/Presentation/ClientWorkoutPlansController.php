@@ -6,6 +6,7 @@ namespace App\Modules\Workouts\Presentation;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Workouts\Application\ActivateClientPlan;
 use App\Modules\Workouts\Application\ArchiveClientPlan;
 use App\Modules\Workouts\Application\CopyLibraryPlanToClient;
 use App\Modules\Workouts\Application\CreateClientPlan;
@@ -34,6 +35,7 @@ final class ClientWorkoutPlansController extends Controller
         private readonly UpdateClientPlan $updatePlan,
         private readonly ArchiveClientPlan $archivePlan,
         private readonly CopyLibraryPlanToClient $copyLibraryPlan,
+        private readonly ActivateClientPlan $activatePlan,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -68,7 +70,7 @@ final class ClientWorkoutPlansController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        /** @var array{title: string, description?: string|null, level: string, items?: list<array<string, mixed>>} $data */
+        /** @var array{title: string, description?: string|null, level: string, items?: list<array<string, mixed>>, schedule_days?: list<string>, is_primary?: bool} $data */
         $data = $request->validated();
 
         try {
@@ -78,6 +80,8 @@ final class ClientWorkoutPlansController extends Controller
                 description: $data['description'] ?? null,
                 level: PlanLevel::from($data['level']),
                 items: WorkoutPlanRequestData::toItemInputs($data['items'] ?? []),
+                scheduleDays: $data['schedule_days'] ?? [],
+                isPrimary: (bool) ($data['is_primary'] ?? false),
             ));
         } catch (WorkoutResourceNotFound $e) {
             return $this->notFoundResponse($e);
@@ -91,7 +95,7 @@ final class ClientWorkoutPlansController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        /** @var array{title: string, description?: string|null, level: string, items?: list<array<string, mixed>>} $data */
+        /** @var array{title: string, description?: string|null, level: string, items?: list<array<string, mixed>>, schedule_days?: list<string>, is_primary?: bool} $data */
         $data = $request->validated();
 
         try {
@@ -102,6 +106,8 @@ final class ClientWorkoutPlansController extends Controller
                 description: $data['description'] ?? null,
                 level: PlanLevel::from($data['level']),
                 items: WorkoutPlanRequestData::toItemInputs($data['items'] ?? []),
+                scheduleDays: array_key_exists('schedule_days', $data) ? $data['schedule_days'] : null,
+                isPrimary: array_key_exists('is_primary', $data) ? (bool) $data['is_primary'] : null,
             ));
         } catch (WorkoutResourceNotFound $e) {
             return $this->notFoundResponse($e);
@@ -142,6 +148,20 @@ final class ClientWorkoutPlansController extends Controller
         }
 
         return response()->json(['data' => WorkoutPlanResource::toArray($view)], 201);
+    }
+
+    public function activate(Request $request, int $plan): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        try {
+            $view = $this->activatePlan->execute($user->id, $plan);
+        } catch (WorkoutResourceNotFound $e) {
+            return $this->notFoundResponse($e);
+        }
+
+        return response()->json(['data' => WorkoutPlanResource::toArray($view)]);
     }
 
     private function notFoundResponse(WorkoutResourceNotFound $e): JsonResponse
