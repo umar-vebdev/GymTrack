@@ -23,5 +23,18 @@ final class ActivateClientPlan
 
         return $this->assembler->buildView($plan);
     }
+
+    public function deactivate(int $userId, int $planId): WorkoutPlanView
+    {
+        $plan = $this->plans->findOwnedById($userId, $planId);
+        if ($plan === null) {
+            throw WorkoutResourceNotFound::plan($planId);
+        }
+
+        $plan->setPrimary(false);
+        $saved = $this->plans->save($plan);
+
+        return $this->assembler->buildView($saved);
+    }
 }
 

@@ -164,6 +164,20 @@ final class ClientWorkoutPlansController extends Controller
         return response()->json(['data' => WorkoutPlanResource::toArray($view)]);
     }
 
+    public function deactivate(Request $request, int $plan): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        try {
+            $view = $this->activatePlan->deactivate($user->id, $plan);
+        } catch (WorkoutResourceNotFound $e) {
+            return $this->notFoundResponse($e);
+        }
+
+        return response()->json(['data' => WorkoutPlanResource::toArray($view)]);
+    }
+
     private function notFoundResponse(WorkoutResourceNotFound $e): JsonResponse
     {
         return response()->json([

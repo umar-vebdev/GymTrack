@@ -7,8 +7,11 @@ namespace App\Modules\Workouts\Presentation;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Workouts\Application\CompleteWorkoutSession;
+use App\Modules\Workouts\Application\CompleteWorkoutSessionCommand;
 use App\Modules\Workouts\Application\LogWorkoutSet;
+use App\Modules\Workouts\Application\LogWorkoutSetCommand;
 use App\Modules\Workouts\Application\StartWorkoutSession;
+use App\Modules\Workouts\Application\StartWorkoutSessionCommand;
 use App\Modules\Workouts\Domain\Exceptions\WorkoutResourceNotFound;
 use App\Modules\Workouts\Presentation\Resources\WorkoutSessionResource;
 use Illuminate\Http\JsonResponse;
@@ -50,12 +53,12 @@ final class ClientWorkoutQuickLogController extends Controller
 
         try {
             $view = DB::transaction(function () use ($user, $data, $idempotencyKey) {
-                $started = $this->startSession->execute(
+                $started = $this->startSession->execute(new StartWorkoutSessionCommand(
                     userId: $user->id,
-                    planId: $data['plan_id'] ?? null,
+                    planId: isset($data['plan_id']) ? (int) $data['plan_id'] : null,
                     title: $data['title'] ?? null,
                     idempotencyKey: is_string($idempotencyKey) && $idempotencyKey !== '' ? $idempotencyKey : null,
-                );
+                ));
 
                 $sessionId = $started->session->id();
 
@@ -66,23 +69,23 @@ final class ClientWorkoutQuickLogController extends Controller
                     $exerciseId = (int) $entry['exercise_id'];
 
                     for ($i = 0; $i < $setsCount; $i++) {
-                        $this->logSet->execute(
+                        $this->logSet->execute(new LogWorkoutSetCommand(
                             userId: $user->id,
                             sessionId: $sessionId,
                             exerciseId: $exerciseId,
                             weightGrams: $weightGrams,
                             reps: $reps,
                             idempotencyKey: null,
-                        );
+                        ));
                     }
                 }
 
-                return $this->completeSession->execute(
+                return $this->completeSession->execute(new CompleteWorkoutSessionCommand(
                     userId: $user->id,
                     sessionId: $sessionId,
                     cancel: false,
                     notes: $data['notes'] ?? null,
-                );
+                ));
             });
         } catch (WorkoutResourceNotFound $e) {
             return response()->json([
@@ -93,4 +96,3 @@ final class ClientWorkoutQuickLogController extends Controller
         return response()->json(['data' => WorkoutSessionResource::toArray($view)], 201);
     }
 }
-

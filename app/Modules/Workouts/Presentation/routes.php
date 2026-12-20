@@ -44,6 +44,7 @@ Route::prefix('api/v1/client/workouts')
         Route::patch('/plans/{plan}', [ClientWorkoutPlansController::class, 'update'])->whereNumber('plan');
         Route::delete('/plans/{plan}', [ClientWorkoutPlansController::class, 'destroy'])->whereNumber('plan');
         Route::post('/plans/{plan}/activate', [ClientWorkoutPlansController::class, 'activate'])->whereNumber('plan');
+        Route::post('/plans/{plan}/deactivate', [ClientWorkoutPlansController::class, 'deactivate'])->whereNumber('plan');
 
         Route::get('/calendar', ClientWorkoutCalendarController::class);
 
