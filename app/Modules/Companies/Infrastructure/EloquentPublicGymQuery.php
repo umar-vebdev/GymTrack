@@ -207,11 +207,18 @@ final class EloquentPublicGymQuery implements PublicGymQueryInterface
             ->selectRaw('gym_id, AVG(rating) as avg_rating, COUNT(*) as reviews_count')
             ->groupBy('gym_id');
 
+        $minPriceSub = DB::table('membership_types')
+            ->where('is_active', true)
+            ->selectRaw('company_id, MIN(price_minor) as min_price_minor')
+            ->groupBy('company_id');
+
         return $query
             ->leftJoinSub($reviewStatsSub, 'review_stats', 'review_stats.gym_id', '=', 'companies_gym_profiles.gym_id')
+            ->leftJoinSub($minPriceSub, 'price_stats', 'price_stats.company_id', '=', 'companies_gym_profiles.company_id')
             ->addSelect([
                 'review_stats.avg_rating as review_avg_rating',
                 'review_stats.reviews_count as review_count',
+                'price_stats.min_price_minor as min_price_minor',
             ]);
     }
 
@@ -227,8 +234,10 @@ final class EloquentPublicGymQuery implements PublicGymQueryInterface
 
         $countRaw = $model->getAttribute('review_count');
         $avgRaw = $model->getAttribute('review_avg_rating');
+        $minPriceRaw = $model->getAttribute('min_price_minor');
         $reviewsCount = is_numeric($countRaw) ? (int) $countRaw : 0;
         $ratingAvg = ($reviewsCount > 0 && is_numeric($avgRaw)) ? round((float) $avgRaw, 2) : null;
+        $minPriceMinor = is_numeric($minPriceRaw) ? (int) $minPriceRaw : null;
 
         return new PublicGymProfile(
             publicId: $publicId,
@@ -246,6 +255,7 @@ final class EloquentPublicGymQuery implements PublicGymQueryInterface
             photos: $photos,
             ratingAvg: $ratingAvg,
             reviewsCount: $reviewsCount,
+            minPriceMinor: $minPriceMinor,
         );
     }
 }

@@ -30,5 +30,6 @@ final class PublicGymProfile
         public readonly array $photos,
         public readonly ?float $ratingAvg = null,
         public readonly int $reviewsCount = 0,
+        public readonly ?int $minPriceMinor = null,
     ) {}
 }

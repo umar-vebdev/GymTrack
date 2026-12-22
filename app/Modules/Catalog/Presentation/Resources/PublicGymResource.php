@@ -27,6 +27,7 @@ final class PublicGymResource
             'photos' => $profile->photos,
             'rating_avg' => $profile->ratingAvg,
             'reviews_count' => $profile->reviewsCount,
+            'min_price_minor' => $profile->minPriceMinor,
         ];
     }
 }
